@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11121c"><meta name="description" content="Vibe Player — локальный музыкальный плеер">
+<link rel="manifest" href="manifest.webmanifest"><title>Vibe Player</title>
+<style>
+:root{--bg:#0a0b13;--glass:rgba(255,255,255,.075);--line:rgba(255,255,255,.13);--txt:#f7f5ff;--muted:#aaa8bc;--accent:#b69cff;--accent2:#79d9ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--txt);font:15px Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(ellipse at 18% 5%,#47366c 0,transparent 38%),radial-gradient(ellipse at 90% 45%,#173c55 0,transparent 38%),linear-gradient(145deg,#0b0b14,#111421 60%,#090b12);background-attachment:fixed}
+button,input{font:inherit}button{cursor:pointer;color:inherit}.app{max-width:1100px;margin:auto;padding:22px 18px 40px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}.logo{font-size:22px;font-weight:850;letter-spacing:-.8px}.logo span{color:var(--accent)}.sub{color:var(--muted);font-size:12px}
+.glass{background:var(--glass);border:1px solid var(--line);box-shadow:0 18px 55px #0005,inset 0 1px #ffffff12;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-radius:24px}
+.layout{display:grid;grid-template-columns:1fr 330px;gap:16px}.main{padding:22px}.side{padding:18px}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:#ffffff0d;border-radius:14px;padding:11px 15px}.btn.primary{background:linear-gradient(120deg,#a58aff,#68cfff);border:0;color:#111322;font-weight:750}.btn.icon{width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:17px}
+h1{font-size:18px;margin:0}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.now{display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:24px;align-items:center;margin:18px 0 22px}
+.art{aspect-ratio:1;border-radius:22px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,#f0c2ff,#9c75d8 28%,#364f86 65%,#172039);box-shadow:0 20px 50px #0007;position:relative}
+.art:before,.art:after{content:"";position:absolute;border:1px solid #ffffff55;border-radius:50%;width:70%;aspect-ratio:1;box-shadow:0 0 50px #fff4,inset 0 0 40px #fff2}
+.art:after{width:43%;background:#11182755;backdrop-filter:blur(8px)}.disc{font-size:66px;z-index:1;filter:drop-shadow(0 8px 16px #0006)}
+.tracktitle{font-size:clamp(23px,4vw,34px);font-weight:800;letter-spacing:-1px;margin:0 0 7px;overflow-wrap:anywhere}.artist{color:var(--muted);margin-bottom:20px}
+.progress{width:100%;accent-color:var(--accent);cursor:pointer}.times{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:4px}
+.controls{display:flex;align-items:center;gap:13px;margin-top:16px}.play{width:58px;height:58px;border-radius:50%;border:0;color:#171322;background:linear-gradient(140deg,#d7c4ff,#80dcff);font-size:22px;box-shadow:0 8px 25px #9d83ff55}
+.status{color:var(--muted);font-size:12px;margin-top:13px}
+.search{width:100%;background:#ffffff0c;border:1px solid var(--line);border-radius:13px;padding:11px 13px;color:white;outline:none;margin-bottom:14px}
+.tracklist{display:flex;flex-direction:column;gap:7px;max-height:440px;overflow:auto}.track{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:#ffffff08;border:1px solid transparent;cursor:pointer}.track.active{background:#b69cff20;border-color:#b69cff66}.thumb{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,#9d83d8,#367f9c);flex-shrink:0}.meta{min-width:0;flex:1}.name{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.small{font-size:12px;color:var(--muted);margin-top:3px}.duration{font-size:11px;color:var(--muted)}
+.empty{padding:24px 12px;text-align:center;color:var(--muted);line-height:1.6}.drop{border:1px dashed #ffffff50;border-radius:18px;padding:22px;text-align:center;margin-top:15px;color:var(--muted)}
+.footer{margin-top:15px;color:#aaa8bc;font-size:11px;text-align:center}
+input[type=file]{display:none}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.now{grid-template-columns:minmax(120px,42%) 1fr;gap:17px}.main{padding:16px}.side{padding:15px}.app{padding:16px 12px 30px}}
+@media(max-width:430px){.now{grid-template-columns:1fr}.art{max-width:260px;width:72%;margin:auto}.nowinfo{text-align:center}.controls{justify-content:center}.times{text-align:left}.toolbar{justify-content:space-between}}
+
+/* Liquid Glass iridescent refraction layer */
+.glass{
+ position:relative;isolation:isolate;overflow:hidden;
+ background:linear-gradient(135deg,rgba(255,255,255,.105),rgba(255,255,255,.025) 42%,rgba(170,145,255,.055));
+ border-color:rgba(255,255,255,.19);
+ box-shadow:0 22px 65px #0007,inset 0 1px 1px #ffffff35,inset 0 -1px 1px #ffffff12;
+}
+.glass:before{
+ content:"";position:absolute;inset:-2px;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:0;
+ background:conic-gradient(from var(--turn,0deg),transparent 0deg,rgba(87,210,255,.12) 35deg,rgba(190,132,255,.85) 72deg,rgba(255,220,145,.72) 105deg,rgba(89,220,255,.7) 142deg,transparent 190deg,rgba(255,255,255,.25) 260deg,transparent 320deg);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+ -webkit-mask-composite:xor;mask-composite:exclude;opacity:.68;filter:blur(.2px);
+ animation:liquidTurn 12s linear infinite;
+}
+.glass:after{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+ background:linear-gradient(118deg,transparent 12%,rgba(255,255,255,.13) 23%,rgba(173,224,255,.09) 27%,transparent 42%,transparent 66%,rgba(196,160,255,.10) 78%,transparent 88%);
+ transform:translateX(-115%);animation:glassSweep 9s ease-in-out infinite;
+}
+.glass>*{position:relative;z-index:1}
+@keyframes liquidTurn{to{--turn:360deg}}
+@property --turn{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes glassSweep{0%,18%{transform:translateX(-115%)}58%,100%{transform:translateX(115%)}}
+.art{
+ border:1px solid rgba(255,255,255,.36);
+ background:radial-gradient(ellipse at 28% 20%,rgba(255,255,255,.95),transparent 18%),
+ radial-gradient(ellipse at 70% 75%,rgba(88,220,255,.75),transparent 30%),
+ conic-gradient(from 35deg at 50% 50%,#e8d8ff,#8edfff,#8f7de0,#f3b8dc,#9ee9ee,#e8d8ff);
+ animation:artGlow 8s ease-in-out infinite alternate;
+}
+.art:before{border-color:rgba(255,255,255,.62);box-shadow:0 0 42px rgba(177,157,255,.45),inset 0 0 35px rgba(255,255,255,.32);animation:discFloat 7s ease-in-out infinite}
+.art:after{border:1px solid rgba(255,255,255,.6);box-shadow:0 0 25px rgba(117,222,255,.35),inset 0 0 30px rgba(255,255,255,.3)}
+@keyframes artGlow{from{filter:hue-rotate(0deg) saturate(1.05)}to{filter:hue-rotate(38deg) saturate(1.35)}}
+@keyframes discFloat{0%,100%{transform:scale(.98) rotate(-3deg)}50%{transform:scale(1.035) rotate(4deg)}}
+.btn{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.025));box-shadow:inset 0 1px rgba(255,255,255,.18),0 5px 20px #0002}
+.btn:after{content:"";position:absolute;inset:-50%;background:linear-gradient(110deg,transparent 42%,rgba(255,255,255,.2) 50%,transparent 58%);transform:translateX(-75%);transition:transform .7s}
+.btn:hover:after{transform:translateX(75%)}
+.play{box-shadow:0 0 25px rgba(171,145,255,.42),inset 0 1px 2px #fff9;border:1px solid #ffffff88}
+@media(prefers-reduced-motion:reduce){.glass:before,.glass:after,.art,.art:before{animation:none!important}.btn:after{display:none}}
+
+</style></head>
+<body><div class="app">
+<header><div><div class="logo">◉ Vibe<span>Player</span></div><div class="sub">YOUR MUSIC. YOUR SPACE.</div></div><div class="sub">LOCAL AUDIO</div></header>
+<div class="layout">
+<section class="glass main">
+ <div class="sectionhead"><h1>Сейчас играет</h1><div class="toolbar"><button class="btn" id="addBtn">＋ Добавить музыку</button><input id="fileInput" type="file" accept="audio/*" multiple></div></div>
+ <div class="now">
+  <div class="art" id="art"><div class="disc">♫</div></div>
+  <div class="nowinfo">
+   <div class="sub">VIBE PLAYER • LOCAL LIBRARY</div><h2 class="tracktitle" id="title">Выбери свою музыку</h2><div class="artist" id="artist">Твоя библиотека пока пуста</div>
+   <input class="progress" id="seek" type="range" min="0" max="1000" value="0"><div class="times"><span id="current">0:00</span><span id="duration">0:00</span></div>
+   <div class="controls"><button class="btn icon" id="shuffle" title="Случайно">⤨</button><button class="btn icon" id="prev" title="Предыдущий">‹</button><button class="play" id="play" title="Воспроизвести">▶</button><button class="btn icon" id="next" title="Следующий">›</button><button class="btn icon" id="repeat" title="Повтор">↻</button></div>
+   <div class="status" id="status">Добавь MP3, FLAC, WAV или другой аудиофайл с устройства.</div>
+  </div>
+ </div>
+ <div class="toolbar"><button class="btn" id="clear">Очистить очередь</button><span class="spacer"></span><span class="sub" id="count">0 треков</span></div>
+ <div class="drop" id="drop">Перетащи аудиофайлы сюда<br><span class="small">Файлы остаются на твоём устройстве и не загружаются на сервер.</span></div>
+</section>
+<aside class="glass side">
+ <div class="sectionhead"><h1>Моя библиотека</h1><span class="sub" id="libraryCount">0</span></div>
+ <input class="search" id="search" placeholder="⌕  Поиск трека или файла">
+ <div class="tracklist" id="tracks"><div class="empty">Здесь появятся твои треки.<br>Нажми «Добавить музыку».</div></div>
+</aside>
+</div>
+<div class="footer">Vibe Player • Локальное воспроизведение в браузере</div>
+<audio id="audio" preload="metadata"></audio>
+</div>
+<script>
+const $=id=>document.getElementById(id), audio=$('audio');let tracks=[],current=-1,shuffle=false,repeat=false,urls=[];
+function fmt(s){if(!Number.isFinite(s))return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+function addFiles(files){[...files].filter(f=>f.type.startsWith('audio/')||/\.(mp3|flac|wav|m4a|aac|ogg|opus|aiff?)$/i.test(f.name)).forEach(f=>{let url=URL.createObjectURL(f);urls.push(url);tracks.push({file:f,url,name:f.name.replace(/\.[^.]+$/,''),artist:'Локальный файл',duration:0})});render();if(current<0&&tracks.length)load(0,false);$('status').textContent=`Добавлено файлов: ${files.length}. Воспроизведение доступно в этой вкладке.`}
+function render(){let q=$('search').value.toLowerCase();let list=tracks.map((t,i)=>({...t,i})).filter(t=>t.name.toLowerCase().includes(q));$('tracks').innerHTML=list.length?list.map(t=>`<div class="track ${t.i===current?'active':''}" data-i="${t.i}"><div class="thumb">♫</div><div class="meta"><div class="name">${esc(t.name)}</div><div class="small">${esc(t.file.name)}</div></div><span class="duration">${t.duration?fmt(t.duration):'♪'}</span></div>`).join(''):'<div class="empty">Нет совпадений</div>';$('count').textContent=tracks.length+' треков';$('libraryCount').textContent=tracks.length}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function load(i,autoplay=true){if(!tracks.length)return;current=(i+tracks.length)%tracks.length;let t=tracks[current];audio.src=t.url;$('title').textContent=t.name;$('artist').textContent=t.file.name;$('status').textContent='Выбран локальный файл';$('play').textContent='▶';render();if(autoplay)audio.play().then(()=>$('play').textContent='Ⅱ').catch(()=>$('status').textContent='Нажми Play для начала воспроизведения.')}
+function toggle(){if(!audio.src){if(tracks.length)load(0);else $('fileInput').click();return}if(audio.paused)audio.play().then(()=>$('play').textContent='Ⅱ');else{audio.pause();$('play').textContent='▶'}}
+$('addBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('play').onclick=toggle;$('next').onclick=()=>{if(tracks.length)load(shuffle?Math.floor(Math.random()*tracks.length):current+1)};$('prev').onclick=()=>{if(audio.currentTime>3)audio.currentTime=0;else if(tracks.length)load(current-1)};
+$('shuffle').onclick=()=>{shuffle=!shuffle;$('shuffle').style.color=shuffle?'#c5adff':''};$('repeat').onclick=()=>{repeat=!repeat;audio.loop=repeat;$('repeat').style.color=repeat?'#c5adff':''};
+$('clear').onclick=()=>{audio.pause();audio.removeAttribute('src');audio.load();tracks=[];current=-1;urls.forEach(URL.revokeObjectURL);urls=[];$('title').textContent='Выбери свою музыку';$('artist').textContent='Твоя библиотека пока пуста';$('play').textContent='▶';$('seek').value=0;render()};
+$('search').oninput=render;$('tracks').onclick=e=>{let el=e.target.closest('[data-i]');if(el)load(+el.dataset.i)};
+audio.ontimeupdate=()=>{$('seek').value=audio.duration?audio.currentTime/audio.duration*1000:0;$('current').textContent=fmt(audio.currentTime);$('duration').textContent=fmt(audio.duration)};
+audio.onloadedmetadata=()=>{if(current>=0){tracks[current].duration=audio.duration;render();$('duration').textContent=fmt(audio.duration)}};
+audio.onplay=()=>$('play').textContent='Ⅱ';audio.onpause=()=>$('play').textContent='▶';audio.onended=()=>{if(!repeat&&tracks.length)load(shuffle?Math.floor(Math.random()*tracks.length):current+1)};
+$('seek').oninput=e=>{if(audio.duration)audio.currentTime=(+e.target.value/1000)*audio.duration};
+const drop=$('drop');['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor='#b69cff'}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor='';if(ev==='drop')addFiles(e.dataTransfer.files)}));
+</script></body></html>
